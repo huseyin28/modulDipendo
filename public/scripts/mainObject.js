@@ -31,7 +31,7 @@ function getGirisBekleyenCount() {
     if (screen.width < 1360)
         $('#sidebarToggle').trigger('click')
     $.ajax({
-        url: `https://app.dipendo.com/api/purchase-items?status=3&limit=300`,
+        url: `https://app.dipendo.com/api/purchase-items?status=3&limit=3000`,
         headers: { "Authorization": localStorage.getItem('token') }
     }).then(response => {
         $('#girisBekleyenCount').html(response.length);
