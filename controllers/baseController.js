@@ -6,8 +6,8 @@ let ResponseObj = require('./ResponseObj')
 class baseController {
     static async getPublicKey(req, res) {
         axios.post('https://app.dipendo.com/oauth/token', {
-            "username": "depo@celsancelik.com",
-            "password": "12345678",
+            "username": process.env.DIPENDO_USER,
+            "password": process.env.DIPENDO_PASS,
             "grant_type": "password",
             "client_id": "DipendoWeb"
         })

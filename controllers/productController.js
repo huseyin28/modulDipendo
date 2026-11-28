@@ -1,9 +1,25 @@
 let connection = require('./DBManager')
 const fs = require('node:fs');
+const path = require('node:path');
 let ResponseObj = require('./ResponseObj')
+
+// Callback tabanlı havuzu Promise arayüzüne çevirir (DBManager.js'e dokunmaya gerek yok)
+const db = connection.promise()
+
+const PRODUCT_IMG_DIR = path.join(__dirname, '..', 'public', 'images', 'products')
+
+// Kullanıcıya olduğu gibi gösterilebilecek hatalar
+class UserError extends Error { }
+
+function fail(response, error) {
+    response.setError(error) // konsola loglar
+    response.error = error && error.message ? error.message : String(error)
+    if (error instanceof UserError) response.message = error.message
+}
 
 
 class Product {
+    // NOT: Bu fonksiyon bu turda değiştirilmedi. LIKE satırındaki SQL injection açığı ayrı bir madde.
     static async getByGroupId(req, res) {
         let response = new ResponseObj()
         let sqlString = 'SELECT id, name, shortName FROM products WHERE groupId=?'
@@ -80,121 +96,88 @@ class Product {
     }
 
     static async imgUpload(req, res) {
-        let response = new ResponseObj()
+        const response = new ResponseObj()
+        let uploadPath = null
         try {
-            if (!req.files || Object.keys(req.files).length === 0) {
-                response.setError('Lütfen görsel seçiniz')
-                res.json(response)
-            } else {
-                let imgFile = req.files.img
-                let imgName = imgFile.name.split('.')
-                imgName = imgName[imgName.length - 1]
-                imgFile.name = req.params.id + Date.now() + '.' + imgName
-                let uploadPath = __dirname + '/../public/images/products/' + imgFile.name;
-
-                await imgFile.mv(uploadPath, async function (err) {
-                    if (err) {
-                        console.log(err);
-                        response.setError(err)
-                        res.json(response)
-                    } else {
-                        connection.query('SELECT images FROM products WHERE id = ?', [req.params.id], (error, result) => {
-                            if (error) {
-                                response.setError(error)
-                                res.json(response)
-                            } else {
-                                let jsn = JSON.parse(result[0].images)
-                                jsn.push({
-                                    width: req.body.width,
-                                    height: req.body.height,
-                                    img: imgFile.name
-                                })
-                                connection.query('UPDATE products SET images = ? WHERE id = ?', [JSON.stringify(jsn), req.params.id], (err2, result2) => {
-                                    if (err2) {
-                                        response.setError(error)
-                                    } else {
-                                        response.setData({
-                                            width: req.body.width,
-                                            height: req.body.height,
-                                            img: imgFile.name
-                                        })
-                                    }
-                                    res.json(response)
-                                })
-                            }
-
-                        })
-                    }
-                })
+            if (!req.files || !req.files.img) {
+                throw new UserError('Lütfen görsel seçiniz')
             }
+
+            // Önce ürün var mı bak, yoksa diske dosya yazıp sahipsiz bırakma
+            const [rows] = await db.query('SELECT images FROM products WHERE id = ?', [req.params.id])
+            if (rows.length === 0) {
+                throw new UserError('Ürün bulunamadı')
+            }
+            const images = JSON.parse(rows[0].images || '[]')
+
+            const imgFile = req.files.img
+            const ext = imgFile.name.split('.').pop()
+            const fileName = req.params.id + Date.now() + '.' + ext
+            uploadPath = path.join(PRODUCT_IMG_DIR, fileName)
+
+            await imgFile.mv(uploadPath)
+
+            const imgInfo = { width: req.body.width, height: req.body.height, img: fileName }
+            images.push(imgInfo)
+
+            // Eskiden hata durumunda yanlış değişken (error yerine err2) verildiği için hata mesajı boş dönüyordu
+            await db.query('UPDATE products SET images = ? WHERE id = ?', [JSON.stringify(images), req.params.id])
+            response.setData(imgInfo)
         } catch (error) {
-            response.setError(error)
-            res.json(response)
+            // DB'ye yazılamadıysa diskte sahipsiz dosya bırakma
+            if (uploadPath) fs.rmSync(uploadPath, { force: true })
+            fail(response, error)
         }
+        res.json(response)
     }
 
     static async removeImage(req, res) {
-        let response = new ResponseObj()
+        const response = new ResponseObj()
         try {
-            connection.query('SELECT * FROM products WHERE id=?', [req.params.pid], (err, result) => {
-                if (err) {
-                    response.setError(err)
-                    res.json(response)
-                } else {
-                    let images = JSON.parse(result[0].images)
-                    let index = images.findIndex(({ img }) => img === req.body.src)
+            const [rows] = await db.query('SELECT images FROM products WHERE id = ?', [req.params.pid])
+            if (rows.length === 0) {
+                throw new UserError('Ürün bulunamadı')
+            }
+            const images = JSON.parse(rows[0].images || '[]')
+            const index = images.findIndex(({ img }) => img === req.body.src)
 
-                    if (index >= 0) {
-                        images.splice(index, 1)
-                        fs.unlinkSync(__dirname + '/../public/images/products/' + req.body.src);
-                    }
-                    connection.query('UPDATE products SET images=? WHERE id=?', [JSON.stringify(images), req.params.pid], (err2, result2) => {
-                        if (err2) response.setError(err2)
-                        else response.setData([])
-                        res.json(response)
-                    })
-                }
-            })
+            if (index >= 0) {
+                images.splice(index, 1)
+                // Önce DB'yi güncelle: dosya silinemezse sahipsiz dosya kalır ama kırık görsel linki kalmaz
+                await db.query('UPDATE products SET images = ? WHERE id = ?', [JSON.stringify(images), req.params.pid])
+                // Eskiden unlinkSync dosya yoksa callback içinde fırlatıp süreci çökertiyordu
+                fs.rmSync(path.join(PRODUCT_IMG_DIR, path.basename(req.body.src)), { force: true })
+            }
+            response.setData([])
         } catch (error) {
-            console.log(error);
-            response.setError(error)
-            res.json(response)
+            fail(response, error)
         }
+        res.json(response)
     }
 
     static async insertSayim(req, res) {
-        let response = new ResponseObj()
+        const response = new ResponseObj()
         try {
             const { product, location, purchaseItemId, stockCount } = req.body;
+            // Eskiden product eksikse callback içinde TypeError fırlatıp süreci çökertiyordu
+            if (!product || product.id == null || !purchaseItemId) {
+                throw new UserError('Eksik sayım bilgisi')
+            }
 
-            connection.query('SELECT COUNT(*) AS cnt FROM sayim2025 WHERE purchaseitemid = ?', [purchaseItemId], (err, results) => {
-                if (err) {
-                    response.setError(err);
-                    return res.json(response);
-                }
+            const [existing] = await db.query('SELECT COUNT(*) AS cnt FROM sayim2025 WHERE purchaseitemid = ?', [purchaseItemId])
+            if (existing[0].cnt > 0) {
+                throw new UserError('Bu ürün için sayım zaten yapılmış.')
+            }
 
-                if (results[0].cnt > 0) {
-                    response.setError('Bu ürün için sayım zaten yapılmış.');
-                    return res.json(response);
-                }
-
-                const timestamp = new Date();
-                connection.query(
-                    'INSERT INTO sayim2025 (productname, productid, shortname, brand, stockcount, location, purchaseitemid) VALUES (?, ?, ?, ?, ?, ?, ?)',
-                    [product.name, product.id, '', '', stockCount, location, purchaseItemId],
-                    (error, result) => {
-                        if (error) response.setError(error);
-                        else response.setData(result);
-                        res.json(response);
-                    }
-                );
-            });
-
+            const [result] = await db.query(
+                'INSERT INTO sayim2025 (productname, productid, shortname, brand, stockcount, location, purchaseitemid) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                [product.name, product.id, '', '', stockCount, location, purchaseItemId]
+            )
+            response.setData(result)
         } catch (error) {
-            console.log(error);
-            response.setError(error);
-            res.json(response);
+            fail(response, error)
         }
+        res.json(response)
     }
 
     static async SayimComplete(req, res) {
@@ -202,26 +185,65 @@ class Product {
         // ! Sevke hazır ve Satış kısmındaki ürünler DGR1-DGR2 olarak işaretlenmişti ve kontrolsüz şekilde sayıma eklenmişti. Bu durum mükerrer kayıt ve bazı metrajların fazla çıkmasına sebep oldu. Öneri şudur satış ve hazır kısmındaki verileri ekledikten sonra kontrol edilecek ve mükerrer olanlar yada metrajı fazla çıkanlar elenecek.
         // ! Bir diğer husus manuel kimlik yazılıp sayım yapılan alanda gerekli grupid ve unit kontrolleri yapılacak ve eklemeden önce ürünün ismi ve metrajı personele gösterilip onay alınacak.
 
-        let response = new ResponseObj();
+        // Düzeltmeler: eskiden forEach(async) yüzünden cevap kayıtlar bitmeden dönüyor, hatalar
+        // yutuluyor ve bir kayıt patlarsa diğerleri yazılmış kalıyordu. Şimdi tüm satırlar tek bir
+        // INSERT ile yazılıyor (hepsi ya da hiçbiri) ve cevap yazma bittikten sonra dönüyor.
+        const response = new ResponseObj();
         try {
             const items = req.body;
-            items.forEach(async (item) => {
-                let p = item.purchaseItem.product;
-                if (p.groupUnit == 'meter' && p.groupId != 914 && p.groupId != 922) {
-                    connection.query('INSERT INTO sayim2025 (productname, productid,stockcount,location,purchaseitemid) VALUES (?, ?, ?, ?, ?)',
-                        [p.name, p.id, item.saleCount, 'DGR' + item.status, item.purchaseItem.purchaseItemId], (error, result) => {
-                            if (error) response.setError(error);
-                            else response.setData(result);
-                        });
+            if (!Array.isArray(items)) {
+                throw new UserError('Geçersiz veri: liste bekleniyordu')
+            }
+
+            // Hangi kayıtların ekleneceğine karar veren kural eskisiyle aynı
+            const rows = []
+            let skipped = 0
+            items.forEach((item, index) => {
+                const pi = item && item.purchaseItem
+                const p = pi && pi.product
+                if (!p) {
+                    throw new UserError(`${index + 1}. kayıtta ürün bilgisi eksik`)
                 }
-            });
-            response.setData('Sayım tamamlandı ve veritabanına işlendi.');
-            res.json(response);
+                if (p.groupUnit == 'meter' && p.groupId != 914 && p.groupId != 922) {
+                    rows.push([p.name, p.id, item.saleCount, 'DGR' + item.status, pi.purchaseItemId])
+                } else {
+                    skipped++
+                }
+            })
+
+            // Mükerrer kayıt uyarısı (not 1'deki sorun). Davranışı değiştirmiyoruz, kayıtlar eskisi gibi
+            // eklenir; çünkü aynı parçanın hem hazır hem satılan kısmı meşru olarak iki satır olabilir.
+            // Sadece hangilerinin tekrar ettiğini cevapta bildiriyoruz.
+            let duplicates = []
+            if (rows.length > 0) {
+                const ids = [...new Set(rows.map(r => r[4]))]
+                const [existing] = await db.query('SELECT DISTINCT purchaseitemid FROM sayim2025 WHERE purchaseitemid IN (?)', [ids])
+                const inDb = new Set(existing.map(e => String(e.purchaseitemid)))
+                const seen = new Set()
+                const dup = new Set()
+                rows.forEach(r => {
+                    const id = String(r[4])
+                    if (inDb.has(id) || seen.has(id)) dup.add(id)
+                    seen.add(id)
+                })
+                duplicates = [...dup]
+
+                await db.query(
+                    'INSERT INTO sayim2025 (productname, productid, stockcount, location, purchaseitemid) VALUES ?',
+                    [rows]
+                )
+            }
+
+            response.setData({
+                message: 'Sayım tamamlandı ve veritabanına işlendi.',
+                inserted: rows.length,
+                skipped,
+                duplicates
+            })
         } catch (error) {
-            console.log(error);
-            response.setError(error);
-            res.json(response);
+            fail(response, error)
         }
+        res.json(response);
     }
 }
 
