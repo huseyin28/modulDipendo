@@ -5,7 +5,7 @@ class Group {
     static getAll(req, res) {
         let response = new ResponseObj()
         try {
-            connection.query('SELECT id, name FROM groups', function (error, results, fields) {
+            connection.query('SELECT id, name FROM `groups`', function (error, results, fields) {
                 if (error)
                     response.setError(error)
                 else
@@ -22,7 +22,7 @@ class Group {
     static get(req, res) {
         let response = new ResponseObj()
         try {
-            connection.query('SELECT id, name FROM groups WHERE id = ?', [req.params.id], (err, result) => {
+            connection.query('SELECT id, name FROM `groups` WHERE id = ?', [req.params.id], (err, result) => {
                 if (err)
                     response.setError(err)
                 else
