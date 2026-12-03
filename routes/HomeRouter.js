@@ -1,5 +1,14 @@
 const express = require('express')
 const router = express.Router()
+
+// URL'deki id'ler sayfaya <script> içinde yazılıyor. Sadece rakam kabul et,
+// aksi halde /purchaseItem/detay/1;alert(1) gibi bir adresle sayfaya kod enjekte edilebiliyordu (XSS).
+function onlyDigits(req, res, next, value) {
+    if (/^\d+$/.test(value)) return next()
+    res.status(404).send('Geçersiz adres')
+}
+router.param('id', onlyDigits)
+router.param('saleId', onlyDigits)
 const fs = require('fs');
 const path = require('path');
 
@@ -114,10 +123,6 @@ router.get('/product/detail/:id', (req, res) => {
         title: "Ürün Detayı",
         scripts: `<script>let productId = ${req.params.id}</script><script type="module"  src="/public/scripts/productDetail.js?nocache=${Math.random()}"></script>`
     })
-})
-
-router.post('/addProduct', (req, res) => {
-
 })
 
 module.exports = router

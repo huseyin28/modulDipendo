@@ -1,25 +1,8 @@
-const axios = require('axios');
 let connection = require('./DBManager')
 let ResponseObj = require('./ResponseObj')
 
 
 class baseController {
-    static async getPublicKey(req, res) {
-        axios.post('https://app.dipendo.com/oauth/token', {
-            "username": process.env.DIPENDO_USER,
-            "password": process.env.DIPENDO_PASS,
-            "grant_type": "password",
-            "client_id": "DipendoWeb"
-        })
-            .then(function (response) {
-                console.log(response);
-                res.send({ key: response.data.token_type + ' ' + response.data.access_token })
-            })
-            .catch(function (error) {
-                res.send({ error: error });
-            });
-    }
-
     static async getQRCodeList(req, res) {
         let response = new ResponseObj()
         try {
@@ -69,7 +52,6 @@ class baseController {
             }
 
             const values = codes.map(code => [code, 0]);
-            console.log(values);
             connection.query('INSERT INTO qrcodeprint (kimlik, isprint) VALUES ?', [values], (err, result) => {
                 if (err) {
                     response.setError(err);

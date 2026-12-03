@@ -73,6 +73,7 @@ function write(list) {
 
 function delQR(id) {
     fetch('/api/qrcode/delete/' + id, {
+        method: 'DELETE',
         headers: {
             'Content-Type': 'application/json',
         },
@@ -98,6 +99,7 @@ function getProduct(pId) {
 
 function print() {
     fetch('/api/qrcode/print', {
+        method: 'POST',
         headers: {
             'Content-Type': 'application/json',
         },

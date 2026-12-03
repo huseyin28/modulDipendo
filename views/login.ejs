@@ -9,6 +9,14 @@
     <meta name="author" content="">
 
     <title>Hoşgeldin! | ÇelsanApp</title>
+    <link rel="icon" type="image/png" href="/public/pwa/icon-192.png">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#70ad47">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="ÇelsanApp">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="apple-touch-icon" href="/public/pwa/apple-touch-icon.png">
 
     <!-- Custom fonts for this template-->
     <link href="public/template/vendor/fontawesome-free/css/all.min.css" rel="stylesheet" type="text/css">
@@ -89,13 +97,15 @@
     <div id="loading"><i class="fas fa-10x fa-circle-notch fa-spin"></i></div>
     <script src="public/template/vendor/jquery/jquery.min.js"></script>
     <script src="public/template/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="/public/pwa/register.js"></script>
     <script>
         $(document).ready(function () {
             if (localStorage.getItem('remember') == 'true') {
                 $('#remember').prop('checked', true)
                 $('#inpEmail').val(localStorage.getItem('mail'))
-                $('#inpPass').val(localStorage.getItem('pass'))
             }
+            // Eski sürümün düz metin olarak sakladığı şifreyi temizle
+            localStorage.removeItem('pass')
         })
 
 
@@ -116,11 +126,9 @@
                     if ($('#remember').prop('checked')) {
                         localStorage.setItem('remember', true)
                         localStorage.setItem('mail', $('#inpEmail').val())
-                        localStorage.setItem('pass', $('#inpPass').val())
                     } else {
                         localStorage.setItem('remember', false)
                         localStorage.removeItem('mail')
-                        localStorage.removeItem('pass')
                     }
                     location.assign('./')
                 },

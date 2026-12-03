@@ -7,25 +7,33 @@ let ResponseObj = require('./ResponseObj')
 const db = connection.promise()
 
 const PRODUCT_IMG_DIR = path.join(__dirname, '..', 'public', 'images', 'products')
+const ALLOWED_IMG_EXT = ['jpg', 'jpeg', 'png', 'webp', 'gif']
+const PRODUCT_ADD_FIELDS = ['id', 'groupId', 'isActive', 'name', 'propertyValues', 'unitMass', 'unitOfMass', 'shortName', 'images', 'brand']
 
 // Kullanıcıya olduğu gibi gösterilebilecek hatalar
 class UserError extends Error { }
 
 function fail(response, error) {
     response.setError(error) // konsola loglar
-    response.error = error && error.message ? error.message : String(error)
-    if (error instanceof UserError) response.message = error.message
+    // Sadece kullanıcıya yönelik hatalar olduğu gibi gösterilir; DB/sistem hata detayı istemciye gitmez
+    if (error instanceof UserError) {
+        response.message = error.message
+        response.error = error.message
+    } else {
+        response.error = response.message
+    }
 }
 
 
 class Product {
-    // NOT: Bu fonksiyon bu turda değiştirilmedi. LIKE satırındaki SQL injection açığı ayrı bir madde.
     static async getByGroupId(req, res) {
         let response = new ResponseObj()
         let sqlString = 'SELECT id, name, shortName FROM products WHERE groupId=?'
         let sqlParams = [req.params.groupId]
         if (req.query.text != null && req.query.text != '') {
-            sqlString += ` AND name LIKE '%${req.query.text}%'`
+            // Arama metni parametre olarak geçiliyor (eskiden SQL'e doğrudan ekleniyordu: SQL injection)
+            sqlString += ' AND name LIKE ?'
+            sqlParams.push(`%${req.query.text}%`)
         }
         if (req.query.nonImg == "2") {
             sqlString += ` AND images LIKE '[]'`
@@ -50,7 +58,9 @@ class Product {
     static async add(req, res) {
         let response = new ResponseObj()
         try {
-            var post = req.body;
+            // Sadece bilinen kolonlar yazılır; eskiden req.body olduğu gibi tabloya yazılıyordu
+            const post = {}
+            PRODUCT_ADD_FIELDS.forEach(f => { if (req.body[f] !== undefined) post[f] = req.body[f] })
             connection.query('INSERT INTO products SET ?', post, function (error, results, fields) {
                 if (error) response.setError(error);
                 else response.setData(results)
@@ -102,6 +112,12 @@ class Product {
             if (!req.files || !req.files.img) {
                 throw new UserError('Lütfen görsel seçiniz')
             }
+            const imgFile = req.files.img
+            // /public altına yazıldığı için sadece görsel uzantılarına izin ver (ör. .html yüklenip sunulmasın)
+            const ext = String(imgFile.name.split('.').pop() || '').toLowerCase()
+            if (!ALLOWED_IMG_EXT.includes(ext) || !/^image\//.test(imgFile.mimetype || '')) {
+                throw new UserError('Sadece görsel dosyası yükleyebilirsiniz (jpg, png, webp, gif)')
+            }
 
             // Önce ürün var mı bak, yoksa diske dosya yazıp sahipsiz bırakma
             const [rows] = await db.query('SELECT images FROM products WHERE id = ?', [req.params.id])
@@ -110,8 +126,6 @@ class Product {
             }
             const images = JSON.parse(rows[0].images || '[]')
 
-            const imgFile = req.files.img
-            const ext = imgFile.name.split('.').pop()
             const fileName = req.params.id + Date.now() + '.' + ext
             uploadPath = path.join(PRODUCT_IMG_DIR, fileName)
 

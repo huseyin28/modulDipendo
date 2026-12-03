@@ -19,8 +19,13 @@ class UserError extends Error { }
 
 function fail(response, error) {
     response.setError(error) // konsola loglar
-    response.error = error && error.message ? error.message : String(error)
-    if (error instanceof UserError) response.message = error.message
+    // Sadece kullanıcıya yönelik hatalar olduğu gibi gösterilir; DB/sistem hata detayı istemciye gitmez
+    if (error instanceof UserError) {
+        response.message = error.message
+        response.error = error.message
+    } else {
+        response.error = response.message
+    }
 }
 
 function removeFileQuietly(filePath) {
