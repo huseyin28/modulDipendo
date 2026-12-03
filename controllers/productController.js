@@ -67,7 +67,7 @@ class Product {
         let response = new ResponseObj()
         try {
             var post = req.body;
-            connection.query('UPDATE products SET shortName=?, brand=? WHERE id=?;', [post.shortName, post.brand, req.params.id], function (error, results, fields) {
+            connection.query('UPDATE products SET shortName=?, brand=? WHERE id=?;', [post.shortName || ' ', post.brand, req.params.id], function (error, results, fields) {
                 if (error) response.setError(error);
                 else response.setData(post)
                 res.json(response)
