@@ -19,16 +19,6 @@ app.use((req, res, next) => {
 });
 
 app.use("/public", express.static('public'))
-
-// PWA: service worker tüm siteyi kontrol edebilmesi için kök adresten sunulmalı
-app.get('/sw.js', (req, res) => {
-    res.type('application/javascript')
-    res.sendFile(path.join(__dirname, 'public', 'pwa', 'sw.js'))
-})
-app.get('/manifest.webmanifest', (req, res) => {
-    res.type('application/manifest+json')
-    res.sendFile(path.join(__dirname, 'public', 'pwa', 'manifest.webmanifest'))
-})
 // arttırılmış payload limitleri
 const jsonLimit = '50mb'; // ihtiyaca göre  '10mb','100mb' vb. değiştir
 app.use(fileUpload({

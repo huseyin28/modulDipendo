@@ -7,8 +7,7 @@ class ResponseObj {
         console.error(error)
         this.success = false
         this.message = "İşlem başarısız daha sonra tekrar deneyin"
-        // Ham hata nesnesi (SQL, tablo/kolon adları) istemciye gönderilmez, sadece loglanır
-        this.error = typeof error === 'string' ? error : this.message
+        this.error = error
     }
 
     setData(data) {
