@@ -12,8 +12,8 @@ router.get('/', (req, res) => {
 })
 
 router.get('/login', async (req, res) => {
-    const token = getToken(req)
-    if (token && await isValid(req, token)) return res.redirect('/')
+    res.clearCookie('token')
+    res.clearCookie('token_exp')
     res.render('login', { layout: false })
 })
 
