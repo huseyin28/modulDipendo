@@ -1,4 +1,5 @@
 const express = require('express')
+const { getToken, isValid } = require('../middleware/auth')
 const router = express.Router()
 const fs = require('fs');
 const path = require('path');
@@ -10,10 +11,10 @@ router.get('/', (req, res) => {
     })
 })
 
-router.get('/login', (req, res) => {
-    res.render('login', {
-        layout: false
-    })
+router.get('/login', async (req, res) => {
+    const token = getToken(req)
+    if (token && await isValid(req, token)) return res.redirect('/')
+    res.render('login', { layout: false })
 })
 
 router.get('/persons', (req, res) => {

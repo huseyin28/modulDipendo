@@ -4,20 +4,26 @@ let ResponseObj = require('./ResponseObj')
 
 
 class baseController {
-    static async getPublicKey(req, res) {
-        axios.post('https://app.dipendo.com/oauth/token', {
-            "username": process.env.DIPENDO_USER,
-            "password": process.env.DIPENDO_PASS,
-            "grant_type": "password",
-            "client_id": "DipendoWeb"
-        })
-            .then(function (response) {
-                console.log(response);
-                res.send({ key: response.data.token_type + ' ' + response.data.access_token })
+    static async login(req, res) {
+        const { username, password } = req.body
+        try {
+            const response = await axios.post('https://app.dipendo.com/oauth/token', {
+                username, password,
+                grant_type: 'password',
+                client_id: 'DipendoWeb'
             })
-            .catch(function (error) {
-                res.send({ error: error });
-            });
+            const { token_type, access_token, expires_in } = response.data
+            const key = token_type + ' ' + access_token
+            const expiresAt = Date.now() + expires_in * 1000      // Dipendo: 30 gün
+
+            const opts = { sameSite: 'lax', expires: new Date(expiresAt) }
+            res.cookie('token', key, { ...opts, httpOnly: true })
+            res.cookie('token_exp', String(expiresAt), opts)
+
+            res.json({ key, expiresAt })
+        } catch (error) {
+            res.status(401).json({ error: 'Kullanıcı adı veya şifre hatalı' })   // artık 200 değil
+        }
     }
 
     static async getQRCodeList(req, res) {
