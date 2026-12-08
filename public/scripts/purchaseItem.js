@@ -135,8 +135,6 @@ function GetStatu3(productId, PurItemId) {
             if (element.purchaseItem.purchaseItemId == PurItemId) {
                 dt = new Date(element.deliveryTime)
                 dt.setDate(dt.getDate() + 1);
-                console.log(element);
-
                 $('#gonderildi').append(`<div class="row my-2 ${isYesterday(dt) && 'text-primary'}" >
                     <div class="col-6 col-md-8 text-truncate"><a href="/sale/detail/${element.saleId}"><i class="fa-solid mr-1 fa-circle-info"></i></a>${element.customer.title}</div>
                     <div class="col-6 col-md-4"><span>${element.saleCount}${unit}</span> <span class="float-right">${dt.toLocaleDateString('tr-TR')}</span></div>
