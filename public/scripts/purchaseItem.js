@@ -97,7 +97,7 @@ function GetStatu1(productId, PurItemId) {
         response.forEach(element => {
             if (element.purchaseItem.purchaseItemId == PurItemId) {
                 satilanlar += element.saleCount;
-                $('#satildi').append(`<div class="col-9">${element.customer.title}</div><div class="col-3">${element.saleCount}${unit}</div>`)
+                $('#satildi').append(`<div class="col-9"><a href="/sale/detail/${element.saleId}"><i class="fa-solid mr-1 fa-circle-info"></i></a>${element.customer.title}</div><div class="col-3">${element.saleCount}${unit}</div>`)
             }
         });
         $('#anlik').html(stok + satilanlar);
@@ -116,7 +116,7 @@ function GetStatu2(productId, PurItemId, satilanlar) {
         response.forEach(element => {
             if (element.purchaseItem.purchaseItemId == PurItemId) {
                 hazirlar += element.saleCount;
-                $('#hazir').append(`<div class="col-9">${element.customer.title}</div><div class="col-3">${element.saleCount}${unit}</div>`)
+                $('#hazir').append(`<div class="col-9"><a href="/sale/detail/${element.saleId}"><i class="fa-solid mr-1 fa-circle-info"></i></a>${element.customer.title}</div><div class="col-3">${element.saleCount}${unit}</div>`)
             }
         });
         $('#anlik2').html(stok + hazirlar + satilanlar);
