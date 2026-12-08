@@ -6,6 +6,7 @@ const app = express()
 const port = 80
 const bodyParser = require('body-parser')
 const fileUpload = require('express-fileupload')
+const { requireAuth } = require('./middleware/auth')
 const HomeRouter = require('./routes/HomeRouter')
 const ApiRouter = require('./routes/ApiRouter')
 const UploadsRouter = require('./routes/UploadsRouter')
@@ -19,6 +20,11 @@ app.use((req, res, next) => {
 });
 
 app.use("/public", express.static('public'))
+
+const PUBLIC_PATHS = ['/login', '/api/login', '/api/logout']
+app.use((req, res, next) =>
+    PUBLIC_PATHS.includes(req.path) ? next() : requireAuth(req, res, next)
+)
 // arttırılmış payload limitleri
 const jsonLimit = '50mb'; // ihtiyaca göre  '10mb','100mb' vb. değiştir
 app.use(fileUpload({

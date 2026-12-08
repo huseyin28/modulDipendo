@@ -1,4 +1,5 @@
 const express = require('express')
+const { getToken, isValid } = require('../middleware/auth')
 const router = express.Router()
 const fs = require('fs');
 const path = require('path');
@@ -10,10 +11,10 @@ router.get('/', (req, res) => {
     })
 })
 
-router.get('/login', (req, res) => {
-    res.render('login', {
-        layout: false
-    })
+router.get('/login', async (req, res) => {
+    res.clearCookie('token')
+    res.clearCookie('token_exp')
+    res.render('login', { layout: false })
 })
 
 router.get('/persons', (req, res) => {
@@ -84,14 +85,6 @@ router.get('/sayim', (req, res) => {
     res.render('sayim', {
         title: '2025 Sayım',
         scripts: `<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script><script src="/public/scripts/sayim.js?nocache=${Math.random()}"></script>`,
-    })
-})
-
-
-router.get('/sbf', (req, res) => {
-    res.render('sbf', {
-        title: "Sevkiyat Bildirim Formu",
-        scripts: `<script src="/public/scripts/sbf.js?nocache=${Math.random()}"></script>`
     })
 })
 

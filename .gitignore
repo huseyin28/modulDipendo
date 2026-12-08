@@ -1,2 +1,7 @@
 etiket.txt
 node_modules
+.env
+.metadata
+.project
+tmp/
+public/images/sales/
