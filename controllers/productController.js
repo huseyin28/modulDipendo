@@ -164,13 +164,13 @@ class Product {
                 throw new UserError('Eksik sayım bilgisi')
             }
 
-            const [existing] = await db.query('SELECT COUNT(*) AS cnt FROM sayim2025 WHERE purchaseitemid = ?', [purchaseItemId])
+            const [existing] = await db.query('SELECT COUNT(*) AS cnt FROM sayim2026 WHERE purchaseitemid = ?', [purchaseItemId])
             if (existing[0].cnt > 0) {
                 throw new UserError('Bu ürün için sayım zaten yapılmış.')
             }
 
             const [result] = await db.query(
-                'INSERT INTO sayim2025 (productname, productid, shortname, brand, stockcount, location, purchaseitemid) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                'INSERT INTO sayim2026 (productname, productid, shortname, brand, stockcount, location, purchaseitemid) VALUES (?, ?, ?, ?, ?, ?, ?)',
                 [product.name, product.id, '', '', stockCount, location, purchaseItemId]
             )
             response.setData(result)
@@ -217,7 +217,7 @@ class Product {
             let duplicates = []
             if (rows.length > 0) {
                 const ids = [...new Set(rows.map(r => r[4]))]
-                const [existing] = await db.query('SELECT DISTINCT purchaseitemid FROM sayim2025 WHERE purchaseitemid IN (?)', [ids])
+                const [existing] = await db.query('SELECT DISTINCT purchaseitemid FROM sayim2026 WHERE purchaseitemid IN (?)', [ids])
                 const inDb = new Set(existing.map(e => String(e.purchaseitemid)))
                 const seen = new Set()
                 const dup = new Set()
@@ -229,7 +229,7 @@ class Product {
                 duplicates = [...dup]
 
                 await db.query(
-                    'INSERT INTO sayim2025 (productname, productid, stockcount, location, purchaseitemid) VALUES ?',
+                    'INSERT INTO sayim2026 (productname, productid, stockcount, location, purchaseitemid) VALUES ?',
                     [rows]
                 )
             }
