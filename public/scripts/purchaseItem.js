@@ -97,7 +97,7 @@ function GetStatu1(productId, PurItemId) {
         response.forEach(element => {
             if (element.purchaseItem.purchaseItemId == PurItemId) {
                 satilanlar += element.saleCount;
-                $('#satildi').append(`<div class="col-9">${element.customer.title}</div><div class="col-3">${element.saleCount}${unit}</div>`)
+                $('#satildi').append(`<div class="col-9"><a href="/sale/detail/${element.saleId}"><i class="fa-solid mr-1 fa-circle-info"></i></a>${element.customer.title}</div><div class="col-3">${element.saleCount}${unit}</div>`)
             }
         });
         $('#anlik').html(stok + satilanlar);
@@ -116,7 +116,7 @@ function GetStatu2(productId, PurItemId, satilanlar) {
         response.forEach(element => {
             if (element.purchaseItem.purchaseItemId == PurItemId) {
                 hazirlar += element.saleCount;
-                $('#hazir').append(`<div class="col-9">${element.customer.title}</div><div class="col-3">${element.saleCount}${unit}</div>`)
+                $('#hazir').append(`<div class="col-9"><a href="/sale/detail/${element.saleId}"><i class="fa-solid mr-1 fa-circle-info"></i></a>${element.customer.title}</div><div class="col-3">${element.saleCount}${unit}</div>`)
             }
         });
         $('#anlik2').html(stok + hazirlar + satilanlar);
@@ -135,9 +135,8 @@ function GetStatu3(productId, PurItemId) {
             if (element.purchaseItem.purchaseItemId == PurItemId) {
                 dt = new Date(element.deliveryTime)
                 dt.setDate(dt.getDate() + 1);
-                console.log(isYesterday(dt));
                 $('#gonderildi').append(`<div class="row my-2 ${isYesterday(dt) && 'text-primary'}" >
-                    <div class="col-6 col-md-8 text-truncate">${element.customer.title}</div>
+                    <div class="col-6 col-md-8 text-truncate"><a href="/sale/detail/${element.saleId}"><i class="fa-solid mr-1 fa-circle-info"></i></a>${element.customer.title}</div>
                     <div class="col-6 col-md-4"><span>${element.saleCount}${unit}</span> <span class="float-right">${dt.toLocaleDateString('tr-TR')}</span></div>
                 </div>`)
             }

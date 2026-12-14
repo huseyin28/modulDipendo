@@ -36,8 +36,9 @@ function getJobList() {
                     name: element.customer.title,
                 };
             });
-            for (const key in ids) {
-                $(`#pendingJobs`).append(`<li data-id="${key}" id="${key}" class="job-item"><a class="btn btn-sm btn-link" target="_blank" href="/sale/detail/${key}">${ids[key].name}</a></li>`);
+            const sortedArray = Object.values(ids).sort((a, b) => b.id - a.id);
+            for (const key in sortedArray) {
+                $(`#pendingJobs`).append(`<li data-id="${sortedArray[key].id}" id="${sortedArray[key].id}" class="job-item"><a class="btn btn-sm btn-link" target="_blank" href="/sale/detail/${sortedArray[key].id}">${sortedArray[key].name}</a></li>`);
             }
         },
         error: function (err) {
